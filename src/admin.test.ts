@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { sign } from "hono/jwt";
 import { app } from "./index";
 import { IMAGE_FIELD_PATH } from "./admin";
-import { IMAGE_FIELD_JS } from "../../home/src/image-field";
+import { IMAGE_FIELD_HASHED_JS } from "../../home/src/image-field";
+import { IMAGE_PICKER_FILE, IMAGE_PICKER_JS } from "../../home/src/generated/image-picker";
 import type { Env } from "./types";
 import { OTHER, OTHER_SEG, ROSTER, SEG, TRIP, fakeMemberAccounts, fakeTrips } from "./testing";
 
@@ -420,11 +421,18 @@ describe("Item kinds, details and images", () => {
 
   test("the picker's script is served under a name that matches its content", async () => {
     const f = fixture();
-    const hash = new Bun.CryptoHasher("sha256").update(IMAGE_FIELD_JS).digest("hex").slice(0, 12);
+    const hash = new Bun.CryptoHasher("sha256").update(IMAGE_FIELD_HASHED_JS).digest("hex").slice(0, 12);
     expect(IMAGE_FIELD_PATH).toBe(`/trips/admin/image-field-${hash}.js`);
     const js = await f.request(IMAGE_FIELD_PATH);
     expect(js.headers.get("Content-Type")).toContain("javascript");
-    expect(await js.text()).toBe(IMAGE_FIELD_JS);
+    const field = await js.text();
+    expect(field).toBe(IMAGE_FIELD_HASHED_JS);
+    // The field imports the picker from its content-hashed name, which is served here.
+    expect(field).toContain(`from './${IMAGE_PICKER_FILE}'`);
+    expect(await (await f.request(`/trips/admin/${IMAGE_PICKER_FILE}`)).text()).toBe(IMAGE_PICKER_JS);
+    // Older names still answer for pages already open.
+    expect((await f.request("/trips/admin/image-field-aa3fffa95380.js")).status).toBe(200);
+    expect((await f.request("/trips/admin/image-picker.js")).status).toBe(200);
     expect(await (await f.request(BASE)).text()).toContain(`src="${IMAGE_FIELD_PATH}"`);
     // The library is staff-only, like the rest of the admin.
     expect((await f.request("/trips/admin/image-library", {}, { role: "member" })).status).toBe(403);
