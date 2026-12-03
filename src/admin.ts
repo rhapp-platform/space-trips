@@ -7,8 +7,8 @@ import {
 } from "../../space-surface/src";
 import type { ManagementArea } from "../../space-surface/src/management";
 import { roleLevel } from "../../sets/sets/auth/shared/role-hierarchy";
-import { IMAGE_PICKER_JS } from "../../home/src/generated/image-picker";
-import { artworkUrl, imageField, imageLibraryRequest, IMAGE_FIELD_JS } from "../../home/src/image-field";
+import { IMAGE_PICKER_FILE, IMAGE_PICKER_JS } from "../../home/src/generated/image-picker";
+import { artworkUrl, imageField, imageLibraryRequest, IMAGE_FIELD_HASHED_JS } from "../../home/src/image-field";
 import { DETAIL_MAX, KINDS, kindOf, readDetails, shownDetails, type Kind } from "./kinds";
 import { ZONE_MAX, outsideTrip, when, zoneNames } from "./time";
 import {
@@ -27,8 +27,12 @@ export function canManageTrips(role: string | null): boolean {
 
 const ROOT = "/trips/admin";
 
-/** The shared image field's script; the name carries a hash of its content (checked by a test). */
-export const IMAGE_FIELD_PATH = `${ROOT}/image-field-aa3fffa95380.js`;
+/**
+ * The shared image field's script; the name carries a hash of its content (checked by a test).
+ * It imports the picker from home's content-hashed IMAGE_PICKER_FILE: production keeps these
+ * scripts for a day, so a fixed ./image-picker.js hid new picker collections (ADR one library).
+ */
+export const IMAGE_FIELD_PATH = `${ROOT}/image-field-6512308caa0a.js`;
 
 const ADMIN_SURFACE = defineSurface({
   ...SURFACE,
@@ -422,7 +426,10 @@ admin.use("*", async (c, next) => {
 // set 284. Registered before "/:id" so these names never read as trip IDs.
 
 const SCRIPT_HEADERS = { "Content-Type": "text/javascript; charset=utf-8", "X-Content-Type-Options": "nosniff" };
-admin.get(IMAGE_FIELD_PATH.slice(ROOT.length), (c) => c.body(IMAGE_FIELD_JS, 200, SCRIPT_HEADERS));
+admin.get(IMAGE_FIELD_PATH.slice(ROOT.length), (c) => c.body(IMAGE_FIELD_HASHED_JS, 200, SCRIPT_HEADERS));
+admin.get("/" + IMAGE_PICKER_FILE, (c) => c.body(IMAGE_PICKER_JS, 200, SCRIPT_HEADERS));
+// Older names stay for pages already open in a browser.
+admin.get("/image-field-aa3fffa95380.js", (c) => c.body(IMAGE_FIELD_HASHED_JS, 200, SCRIPT_HEADERS));
 admin.get("/image-picker.js", (c) => c.body(IMAGE_PICKER_JS, 200, SCRIPT_HEADERS));
 admin.get("/image-library", (c) => imageLibraryRequest(c.env, c.get("adminScope"), c.req.raw));
 admin.post("/image-library/pin", (c) => imageLibraryRequest(c.env, c.get("adminScope"), c.req.raw));
