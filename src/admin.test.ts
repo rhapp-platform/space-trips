@@ -70,8 +70,10 @@ describe("Trips admin access", () => {
 
 test("the management bar names Trips and links to the public list", async () => {
   const html = await (await fixture().request("/trips/admin")).text();
-  expect(html).toMatch(/<li><a href="\/manage">[^<]+<\/a><\/li>/);
-  expect(html).toContain('<a class="mg-view" href="/trips">');
+  // Shared space identity header (space-surface, 2026-12-02): breadcrumb Manage › Manage trips,
+  // and "View on your site" lives in the account menu's "This page" group.
+  expect(html).toMatch(/<li><a href="\/manage">[^<]+<\/a><\/li><li aria-current="page">Manage trips<\/li>/);
+  expect(html).toMatch(/<div id="mg-account-menu"[^>]*>[\s\S]*?<a href="\/trips">[\s\S]*?View on your site<\/a>/);
 });
 
 describe("Trips", () => {
