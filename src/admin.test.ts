@@ -431,6 +431,7 @@ describe("Item kinds, details and images", () => {
     expect(field).toContain(`from './${IMAGE_PICKER_FILE}'`);
     expect(await (await f.request(`/trips/admin/${IMAGE_PICKER_FILE}`)).text()).toBe(IMAGE_PICKER_JS);
     // Older names still answer for pages already open.
+    expect((await f.request("/trips/admin/image-field-6512308caa0a.js")).status).toBe(200);
     expect((await f.request("/trips/admin/image-field-aa3fffa95380.js")).status).toBe(200);
     expect((await f.request("/trips/admin/image-picker.js")).status).toBe(200);
     expect(await (await f.request(BASE)).text()).toContain(`src="${IMAGE_FIELD_PATH}"`);
