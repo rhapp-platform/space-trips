@@ -1,0 +1,92 @@
+# Tools this service offers to Rhappsody's AI surfaces: the space's trips.
+#
+# One entry per tool, declared here, next to the Worker that implements it
+# (the TripsCli entrypoint). Rhap Code builds its tool registry from this
+# file, for the browser and for the CLI; see ADR_WEB_RHAP_CODE.md in the
+# workspace root, decisions 2, 9 and 10. The Worker does not read this file.
+# The field reference is at the top of sets/users-admin/tools.toml in the
+# sets repo.
+#
+# This is `rhap trips`. The gateway calls the entrypoint directly, as its
+# /cli/trips route does; `operation` is the entrypoint's op name. The
+# descriptions and input schemas are rhap-cli's, word for word.
+#
+# Only four tools so far. trip_show is not here: a trip holds booking
+# confirmation numbers and seats, and whether those go to the model or to the
+# person only is not decided. trip_delete and trip_item_remove wait for it,
+# since their cards need the trip read first. The rest (create, edit, items,
+# the trip file) need what rhap-cli does itself: nesting, parsing and pinning
+# pictures.
+
+format = 1
+
+[owner]
+kind = "surface"
+service = "trips"
+label = "the space's trips"
+guidance = """Trips (trip_*) are the space's trips, each with an itinerary and travelers. trip_list lists them with their dates, status and who sees them. trip_kinds lists the kinds of itinerary item and the fields each takes. A trip is named by its title or id from trip_list. trip_traveler_add puts someone on a trip or changes their role: traveler (the default), owner (organizes the trip) or viewer (follows it); the person is named by the email or username they sign in with and must be a member of the space. trip_traveler_remove takes someone off. These tools cannot yet read one trip in full, or create, change or delete a trip or its itinerary."""
+
+[[tool]]
+name = "trip_list"
+title = "List trips"
+version = 1
+operation = "list"
+effect = "read"
+context = "space"
+delegated_admin = true
+description = "List the space's trips with their dates, status and who sees them."
+input_schema = '''{"type":"object","properties":{},"additionalProperties":false}'''
+
+[[tool]]
+name = "trip_kinds"
+title = "Kinds of itinerary item"
+version = 1
+operation = "kinds"
+effect = "read"
+context = "space"
+delegated_admin = true
+description = "List the kinds of itinerary item (flight, hotel, activity, other) and the fields each takes."
+input_schema = '''{"type":"object","properties":{},"additionalProperties":false}'''
+
+[[tool]]
+name = "trip_traveler_add"
+title = "Put someone on a trip"
+version = 1
+operation = "traveler-add"
+effect = "write"
+context = "space"
+delegated_admin = true
+note = "They can see the trip, with what their role allows."
+description = "Put someone on a trip, or change their role, after human confirmation. role: traveler (the default), owner (organizes the trip) or viewer (follows it)."
+input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"person":{"type":"string","description":"The person's email or username"},"role":{"type":"string","enum":["traveler","owner","viewer"]}},"additionalProperties":false,"required":["trip","person"]}'''
+
+[tool.rename]
+person = "member"
+
+[tool.words]
+trip = "Trip"
+person = "Person"
+role = "Role"
+
+[tool.otherwise]
+role = "traveler"
+
+[[tool]]
+name = "trip_traveler_remove"
+title = "Take someone off a trip"
+version = 1
+operation = "traveler-remove"
+effect = "write"
+context = "space"
+delegated_admin = true
+note = "They can no longer see the trip as a traveler."
+description = "Take someone off a trip after human confirmation."
+input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"person":{"type":"string","description":"The person's email or username"}},"additionalProperties":false,"required":["trip","person"]}'''
+
+[tool.rename]
+person = "member"
+
+[tool.words]
+trip = "Trip"
+person = "Person"
+role = "Role"
