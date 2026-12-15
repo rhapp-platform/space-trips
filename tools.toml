@@ -11,7 +11,12 @@
 # /cli/trips route does; `operation` is the entrypoint's op name. The
 # descriptions and input schemas are rhap-cli's, word for word.
 #
-# Only four tools so far. trip_show is not here: a trip holds booking
+# trip_create and trip_edit are here without the cover picture: rhap-cli
+# freezes the picture first and sends its revision, and this registry does not
+# freeze pictures (a picture that is not frozen is refused). The web forms
+# leave cover out; rhap-cli's own copies keep it, so neither is finished.
+#
+# Only four tools before those. trip_show is not here: a trip holds booking
 # confirmation numbers and seats, and whether those go to the model or to the
 # person only is not decided. trip_delete and trip_item_remove wait for it,
 # since their cards need the trip read first. The rest (create, edit, items,
@@ -90,3 +95,63 @@ person = "member"
 trip = "Trip"
 person = "Person"
 role = "Role"
+
+[[tool]]
+name = "trip_create"
+title = "Create a trip"
+version = 1
+operation = "create"
+effect = "write"
+context = "space"
+delegated_admin = true
+surfaces = ["web"]
+note = "It starts as a draft only staff see, unless status is active."
+description = "Create a trip after human confirmation. It starts as a draft only staff see unless status is active. Add items and travelers next."
+input_schema = '''{"type":"object","properties":{"title":{"type":"string"},"description":{"type":"string","description":"Empty clears it"},"start_date":{"type":"string","description":"First day, like 2027-03-14"},"end_date":{"type":"string","description":"Last day, like 2027-03-17"},"status":{"type":"string","enum":["draft","active","archived"],"description":"draft: staff only"},"visibility":{"type":"string","enum":["members","private","public"],"description":"private: only people on the trip"},"cover":{"type":"string","description":"A live picture's tag from the space's images; empty removes it"}},"additionalProperties":false,"required":["title"]}'''
+web_input_schema = '''{"type":"object","properties":{"title":{"type":"string"},"description":{"type":"string","description":"Empty clears it"},"start_date":{"type":"string","description":"First day, like 2027-03-14"},"end_date":{"type":"string","description":"Last day, like 2027-03-17"},"status":{"type":"string","enum":["draft","active","archived"],"description":"draft: staff only"},"visibility":{"type":"string","enum":["members","private","public"],"description":"private: only people on the trip"}},"additionalProperties":false,"required":["title"]}'''
+
+[tool.nest]
+into = "trip"
+
+[tool.words]
+trip = "Trip"
+title = "Title"
+description = "Description"
+start_date = "First day"
+end_date = "Last day"
+status = "Status"
+visibility = "Who sees it"
+
+[[tool]]
+name = "trip_edit"
+title = "Change a trip"
+version = 1
+operation = "edit"
+effect = "write"
+context = "space"
+delegated_admin = true
+needs_change = true
+surfaces = ["web"]
+description = "Change a trip's fields after human confirmation; only what you pass changes. To keep a finished trip, set status archived rather than deleting it."
+input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"title":{"type":"string"},"description":{"type":"string","description":"Empty clears it"},"start_date":{"type":"string","description":"First day, like 2027-03-14"},"end_date":{"type":"string","description":"Last day, like 2027-03-17"},"status":{"type":"string","enum":["draft","active","archived"],"description":"draft: staff only"},"visibility":{"type":"string","enum":["members","private","public"],"description":"private: only people on the trip"},"cover":{"type":"string","description":"A live picture's tag from the space's images; empty removes it"}},"additionalProperties":false,"required":["trip"]}'''
+web_input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"title":{"type":"string"},"description":{"type":"string","description":"Empty clears it"},"start_date":{"type":"string","description":"First day, like 2027-03-14"},"end_date":{"type":"string","description":"Last day, like 2027-03-17"},"status":{"type":"string","enum":["draft","active","archived"],"description":"draft: staff only"},"visibility":{"type":"string","enum":["members","private","public"],"description":"private: only people on the trip"}},"additionalProperties":false,"required":["trip"]}'''
+
+[tool.nest]
+into = "set"
+outside = ["trip"]
+
+[tool.subject]
+field = "trip"
+tool = "trip_list"
+items = "trips"
+match = ["id", "title"]
+show = ["title", "status"]
+
+[tool.words]
+trip = "Trip"
+title = "Title"
+description = "Description"
+start_date = "First day"
+end_date = "Last day"
+status = "Status"
+visibility = "Who sees it"
