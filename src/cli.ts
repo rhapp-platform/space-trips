@@ -646,7 +646,7 @@ function findItem(detail: TripDetail, ref: string): SegmentRow | CliResult {
   if (named.length > 1) {
     return no(409, `${named.length} items are called “${value}”: ${named.map(({ s, n }) => itemName(n, s)).join(", ")}. Name one by its number.`);
   }
-  return no(404, `This trip has no item “${value}”. Items are numbered from 1, or named; see them with: rhap trips show ${detail.trip.id}`);
+  return no(404, `This trip has no item “${value}”. Items are numbered from 1, or named; show the trip to see them.`);
 }
 
 /**

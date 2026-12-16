@@ -445,6 +445,6 @@ describe("one call each, as rhap-cli's flags give them", () => {
     const twice = failure(await run("item-remove", { trip: TRIP, item: "Flight to Denver" }));
     expect(twice.status).toBe(409);
     expect(twice.message).toContain("Item 1 (Flight to Denver), Item 2 (Flight to Denver)");
-    expect(failure(await run("item-remove", { trip: TRIP, item: "Nope" })).message).toContain("Items are numbered from 1, or named");
+    expect(failure(await run("item-remove", { trip: TRIP, item: "Nope" })).message).toContain("Items are numbered from 1, or named; show the trip to see them.");
   });
 });
