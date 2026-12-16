@@ -630,12 +630,54 @@ async function applyDocument(
 
 // ── Operations ──────────────────────────────────────────────────────────────
 
-/** An item on the trip by its id, or by its number in the itinerary (1 is the first). */
+/**
+ * An item on the trip by its id, its number in the itinerary (1 is the first),
+ * or its name (any capitals) when only one item has it.
+ */
 function findItem(detail: TripDetail, ref: string): SegmentRow | CliResult {
   const value = ref.trim();
   const byNumber = /^\d+$/.test(value) ? detail.segments[Number(value) - 1] : undefined;
   const seg = byNumber ?? detail.segments.find((s) => s.id === value);
-  return seg ?? no(404, `This trip has no item “${value}”. Items are numbered from 1; see them with: rhap trips show ${detail.trip.id}`);
+  if (seg) return seg;
+  const named = detail.segments
+    .map((s, i) => ({ s, n: i + 1 }))
+    .filter(({ s }) => value && (s.label ?? "").trim().toLowerCase() === value.toLowerCase());
+  if (named.length === 1) return named[0]!.s;
+  if (named.length > 1) {
+    return no(409, `${named.length} items are called “${value}”: ${named.map(({ s, n }) => itemName(n, s)).join(", ")}. Name one by its number.`);
+  }
+  return no(404, `This trip has no item “${value}”. Items are numbered from 1, or named; show the trip to see them.`);
+}
+
+/**
+ * Fields of an item's kind given as key=value (seat=14C), as rhap-cli's
+ * --field gives them: each is set on the item; key= clears one.
+ */
+function withFieldPairs(fields: Record<string, unknown>): Record<string, unknown> | CliResult {
+  if (!("field" in fields)) return fields;
+  const out = { ...fields };
+  const pairs = out.field;
+  delete out.field;
+  if (!Array.isArray(pairs) || pairs.some((p) => typeof p !== "string")) {
+    return no(400, "field is a list of key=value, like seat=14C or address=1717 Champa St.");
+  }
+  for (const pair of pairs as string[]) {
+    const at = pair.indexOf("=");
+    const key = at > 0 ? pair.slice(0, at).trim() : "";
+    if (!key) return no(400, `field takes key=value, like seat=14C (got “${pair}”).`);
+    if (key === "id" || key === "kind" || key === "field") return no(400, `${key} can't be given as a field.`);
+    out[key] = pair.slice(at + 1);
+  }
+  return out;
+}
+const isResult = (v: unknown): v is CliResult => typeof v === "object" && v !== null && "ok" in v && typeof (v as { ok: unknown }).ok === "boolean";
+
+/** An item without what only the person should see: its confirmation and its kind's private details. */
+function withoutPrivate(item: FileItem): FileItem {
+  const out = { ...item };
+  delete out.confirmation;
+  for (const f of kindOf(item.kind ?? "")?.details ?? []) if (f.private) delete out[f.key];
+  return out;
 }
 
 /**
@@ -701,8 +743,13 @@ export async function cliOp(deps: CliDeps, gn: string, actor: string, op: string
   delete header.traveler;
 
   switch (op) {
-    case "show":
-      return { ok: true, value: await tripDocument(deps, detail) };
+    case "show": {
+      const shown = await tripDocument(deps, detail);
+      // The trip in a few words, beside the document, for a confirmation card.
+      const words = { id: detail.trip.id, title: detail.trip.title, item_count: detail.segments.length, traveler_count: detail.members.length };
+      if (input.private !== false) return { ok: true, value: { ...words, ...shown } };
+      return { ok: true, value: { ...words, ...shown, document: { ...shown.document, item: (shown.document.item ?? []).map(withoutPrivate) }, private: false } };
+    }
 
     case "edit": {
       const set = object(input.set);
@@ -721,7 +768,9 @@ export async function cliOp(deps: CliDeps, gn: string, actor: string, op: string
     }
 
     case "item-add": {
-      const item = { ...object(input.item) };
+      const given = withFieldPairs({ ...object(input.item) });
+      if (isResult(given)) return given;
+      const item = given;
       delete item.id;
       // Added at the end: the plan only adds, and keeps everything already there.
       const items = [...(document.item ?? []), item as FileItem];
@@ -731,7 +780,9 @@ export async function cliOp(deps: CliDeps, gn: string, actor: string, op: string
     case "item-edit": {
       const seg = findItem(detail, text(input.item));
       if (!("id" in seg)) return seg;
-      const set = object(input.set);
+      const pairs = withFieldPairs(object(input.set));
+      if (isResult(pairs)) return pairs;
+      const set = pairs;
       if ("id" in set || ("kind" in set && set.kind !== seg.type)) {
         return no(400, "An item's kind can't change. Add a new item of the other kind and remove this one.");
       }

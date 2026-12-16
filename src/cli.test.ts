@@ -406,3 +406,45 @@ describe("images", () => {
     expect(dry.plan.steps).toEqual([]);
   });
 });
+
+// ── Rhap Code in the browser (batch 18): cards, field pairs, items by name ──
+
+describe("one call each, as rhap-cli's flags give them", () => {
+  test("show without private details leaves out confirmations and private fields, and says so", async () => {
+    const { run } = setup();
+    const { done } = await applied(run, { ...DENVER, item: [{ ...DENVER.item[0], confirmation: "ABC123" }, DENVER.item[1]] });
+    const full = value(await run("show", { trip: done.id }));
+    expect(full).toMatchObject({ id: done.id, title: "Denver offsite", item_count: 2, traveler_count: 1 });
+    expect(full.document.item[0]).toMatchObject({ seat: "14C", confirmation: "ABC123" });
+    const plain = value(await run("show", { trip: done.id, private: false }));
+    expect(plain).toMatchObject({ id: done.id, title: "Denver offsite", item_count: 2, traveler_count: 1, private: false });
+    expect(plain.document.item[0]).toMatchObject({ airline: "United", flight_number: "UA 512" });
+    expect(plain.document.item[0]).not.toHaveProperty("seat");
+    expect(plain.document.item[0]).not.toHaveProperty("confirmation");
+    expect(plain.document.item[1]).not.toHaveProperty("room");
+    expect(plain.document.item[1]).toMatchObject({ address: "1717 Champa St, Denver" });
+  });
+
+  test("fields come as key=value pairs; key= clears one", async () => {
+    const { run, store } = setup();
+    value(await run("item-add", { trip: TRIP, item: { kind: "activity", name: "Museum tour", start: "2026-11-02T10:00", field: ["host=City Museum", "meeting_point=Front steps"] } }));
+    const museum = [...store.segments.values()].find((s) => s.label === "Museum tour")!;
+    expect(JSON.parse(museum.details!)).toEqual({ host: "City Museum", meeting_point: "Front steps" });
+    value(await run("item-edit", { trip: TRIP, item: "Museum tour", set: { field: ["host=", "meeting_point=Side door = left"] } }));
+    expect(JSON.parse(store.segments.get(museum.id)!.details!)).toEqual({ meeting_point: "Side door = left" });
+    expect(failure(await run("item-edit", { trip: TRIP, item: "2", set: { field: ["seat"] } })).message).toContain("key=value");
+    expect(failure(await run("item-edit", { trip: TRIP, item: "2", set: { field: "host=x" } })).message).toContain("a list of key=value");
+    expect(failure(await run("item-add", { trip: TRIP, item: { kind: "other", name: "x", field: ["kind=hotel"] } })).message).toContain("can't be given as a field");
+  });
+
+  test("an item by its name, any capitals; two with one name are listed by number", async () => {
+    const { run, store } = setup();
+    value(await run("item-edit", { trip: TRIP, item: "flight to denver", set: { notes: "Window seat" } }));
+    expect([...store.segments.values()].find((s) => s.label === "Flight to Denver")!.notes).toBe("Window seat");
+    value(await run("item-add", { trip: TRIP, item: { kind: "other", name: "Flight to Denver" } }));
+    const twice = failure(await run("item-remove", { trip: TRIP, item: "Flight to Denver" }));
+    expect(twice.status).toBe(409);
+    expect(twice.message).toContain("Item 1 (Flight to Denver), Item 2 (Flight to Denver)");
+    expect(failure(await run("item-remove", { trip: TRIP, item: "Nope" })).message).toContain("Items are numbered from 1, or named; show the trip to see them.");
+  });
+});
