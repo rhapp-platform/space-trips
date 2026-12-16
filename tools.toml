@@ -16,12 +16,13 @@
 # freeze pictures (a picture that is not frozen is refused). The web forms
 # leave cover out; rhap-cli's own copies keep it, so neither is finished.
 #
-# Only four tools before those. trip_show is not here: a trip holds booking
-# confirmation numbers and seats, and whether those go to the model or to the
-# person only is not decided. trip_delete and trip_item_remove wait for it,
-# since their cards need the trip read first. The rest (create, edit, items,
-# the trip file) need what rhap-cli does itself: nesting, parsing and pinning
-# pictures.
+# trip_show is here for the browser only, and leaves out booking confirmation
+# numbers and each kind's private fields (seat, room): whether those go to the
+# model is not decided (decision D2), so the browser does not send them and
+# rhap-cli keeps its own copy. trip_item_add and trip_item_edit are here for
+# the browser without the picture, as trip_create and trip_edit are; the Worker
+# reads their fields as key=value (field). trip_delete and trip_item_remove
+# are whole: the card names the trip from trip_list.
 
 format = 1
 
@@ -29,7 +30,7 @@ format = 1
 kind = "surface"
 service = "trips"
 label = "the space's trips"
-guidance = """Trips (trip_*) are the space's trips, each with an itinerary and travelers. trip_list lists them with their dates, status and who sees them. trip_kinds lists the kinds of itinerary item and the fields each takes. A trip is named by its title or id from trip_list. trip_traveler_add puts someone on a trip or changes their role: traveler (the default), owner (organizes the trip) or viewer (follows it); the person is named by the email or username they sign in with and must be a member of the space. trip_traveler_remove takes someone off. These tools cannot yet read one trip in full, or create, change or delete a trip or its itinerary."""
+guidance = """Trips (trip_*) are the space's trips, each with an itinerary and travelers. trip_list lists them with their dates, status and who sees them. trip_kinds lists the kinds of itinerary item and the fields each takes. A trip is named by its title or id from trip_list. trip_traveler_add puts someone on a trip or changes their role: traveler (the default), owner (organizes the trip) or viewer (follows it); the person is named by the email or username they sign in with and must be a member of the space. trip_traveler_remove takes someone off. These tools cannot yet read one trip in full, or create, change or delete a trip or its itinerary. trip_show reads one trip with its itinerary (numbered) and travelers; booking confirmations and private fields such as seats are not shown here. trip_item_add, trip_item_edit and trip_item_remove change one itinerary item, named by its number or its name; kind-specific fields go in field as key=value (trip_kinds lists them), and key= clears one. trip_delete deletes a whole trip; prefer trip_edit status archived."""
 
 [[tool]]
 name = "trip_list"
@@ -155,3 +156,155 @@ start_date = "First day"
 end_date = "Last day"
 status = "Status"
 visibility = "Who sees it"
+
+[[tool]]
+name = "trip_show"
+title = "One trip"
+version = 1
+operation = "show"
+effect = "read"
+context = "space"
+delegated_admin = true
+surfaces = ["web"]
+mask = true
+description = "Show a trip: its fields, every itinerary item (numbered) and its travelers, with emails and phone numbers masked. Booking confirmation numbers and private fields such as seats and rooms are left out; the person sees those in Manage."
+input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"}},"additionalProperties":false,"required":["trip"]}'''
+
+[tool.fixed]
+private = false
+
+[[tool]]
+name = "trip_delete"
+title = "Delete a trip"
+version = 1
+operation = "delete"
+effect = "destructive"
+context = "space"
+delegated_admin = true
+note = "The trip, its itinerary and its travelers are deleted for good."
+description = "Delete a trip with its itinerary and travelers, after human confirmation. This can't be undone; prefer trip_edit status archived."
+input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"}},"additionalProperties":false,"required":["trip"]}'''
+
+[tool.subject]
+field = "trip"
+tool = "trip_list"
+items = "trips"
+match = ["id", "title"]
+show = ["title", "status"]
+
+[tool.words]
+trip = "Trip"
+title = "Title"
+status = "Status"
+
+[[tool]]
+name = "trip_item_add"
+title = "Add to a trip's itinerary"
+version = 1
+operation = "item-add"
+effect = "write"
+context = "space"
+delegated_admin = true
+surfaces = ["web"]
+description = "Add an item to the end of a trip's itinerary after human confirmation. Give local times at the place, with their time zones for flights."
+input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"kind":{"type":"string","enum":["flight","hotel","activity","other"]},"name":{"type":"string","description":"A short name, like Flight to Denver"},"start":{"type":"string","description":"A day like 2027-03-14, or the local time at the place like 2027-03-14T08:05"},"start_tz":{"type":"string","description":"The start's time zone, like America/Chicago"},"end":{"type":"string"},"end_tz":{"type":"string"},"field":{"type":"array","items":{"type":"string"},"description":"Fields of this kind as key=value, like seat=14C or address=1717 Champa St (trip_kinds lists them); key= clears one"},"confirmation":{"type":"string","description":"Booking confirmation number (private)"},"notes":{"type":"string"},"image":{"type":"string","description":"A live picture's tag; empty removes it"}},"additionalProperties":false,"required":["trip","kind","name"]}'''
+web_input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"kind":{"type":"string","enum":["flight","hotel","activity","other"]},"name":{"type":"string","description":"A short name, like Flight to Denver"},"start":{"type":"string","description":"A day like 2027-03-14, or the local time at the place like 2027-03-14T08:05"},"start_tz":{"type":"string","description":"The start's time zone, like America/Chicago"},"end":{"type":"string"},"end_tz":{"type":"string"},"field":{"type":"array","items":{"type":"string"},"description":"Fields of this kind as key=value, like seat=14C or address=1717 Champa St (trip_kinds lists them); key= clears one"},"confirmation":{"type":"string","description":"Booking confirmation number (private)"},"notes":{"type":"string"}},"additionalProperties":false,"required":["trip","kind","name"]}'''
+
+[tool.nest]
+into = "item"
+outside = ["trip"]
+
+[tool.subject]
+field = "trip"
+tool = "trip_list"
+items = "trips"
+match = ["id", "title"]
+show = ["title", "status"]
+
+[tool.words]
+trip = "Trip"
+item = "Item"
+kind = "Kind"
+name = "Name"
+start = "Starts"
+start_tz = "Start time zone"
+end = "Ends"
+end_tz = "End time zone"
+field = "Fields"
+confirmation = "Confirmation"
+notes = "Notes"
+title = "Title"
+status = "Status"
+
+[[tool]]
+name = "trip_item_edit"
+title = "Change an itinerary item"
+version = 1
+operation = "item-edit"
+effect = "write"
+context = "space"
+delegated_admin = true
+needs_change = true
+surfaces = ["web"]
+description = "Change an itinerary item after human confirmation; only what you pass changes, and an empty value clears a field. Its kind can't change."
+input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"item":{"type":"string","description":"The item's number or name in the itinerary (trip_show)"},"name":{"type":"string","description":"A short name, like Flight to Denver"},"start":{"type":"string","description":"A day like 2027-03-14, or the local time at the place like 2027-03-14T08:05"},"start_tz":{"type":"string","description":"The start's time zone, like America/Chicago"},"end":{"type":"string"},"end_tz":{"type":"string"},"field":{"type":"array","items":{"type":"string"},"description":"Fields of this kind as key=value, like seat=14C or address=1717 Champa St (trip_kinds lists them); key= clears one"},"confirmation":{"type":"string","description":"Booking confirmation number (private)"},"notes":{"type":"string"},"image":{"type":"string","description":"A live picture's tag; empty removes it"}},"additionalProperties":false,"required":["trip","item"]}'''
+web_input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"item":{"type":"string","description":"The item's number or name in the itinerary (trip_show)"},"name":{"type":"string","description":"A short name, like Flight to Denver"},"start":{"type":"string","description":"A day like 2027-03-14, or the local time at the place like 2027-03-14T08:05"},"start_tz":{"type":"string","description":"The start's time zone, like America/Chicago"},"end":{"type":"string"},"end_tz":{"type":"string"},"field":{"type":"array","items":{"type":"string"},"description":"Fields of this kind as key=value, like seat=14C or address=1717 Champa St (trip_kinds lists them); key= clears one"},"confirmation":{"type":"string","description":"Booking confirmation number (private)"},"notes":{"type":"string"}},"additionalProperties":false,"required":["trip","item"]}'''
+
+[tool.nest]
+into = "set"
+outside = ["trip", "item"]
+
+[tool.subject]
+field = "trip"
+tool = "trip_list"
+items = "trips"
+match = ["id", "title"]
+show = ["title", "status"]
+
+[tool.words]
+trip = "Trip"
+item = "Item"
+kind = "Kind"
+name = "Name"
+start = "Starts"
+start_tz = "Start time zone"
+end = "Ends"
+end_tz = "End time zone"
+field = "Fields"
+confirmation = "Confirmation"
+notes = "Notes"
+title = "Title"
+status = "Status"
+
+[[tool]]
+name = "trip_item_remove"
+title = "Remove an itinerary item"
+version = 1
+operation = "item-remove"
+effect = "destructive"
+context = "space"
+delegated_admin = true
+description = "Remove an item from a trip's itinerary after human confirmation."
+input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"item":{"type":"string","description":"The item's number or name in the itinerary (trip_show)"}},"additionalProperties":false,"required":["trip","item"]}'''
+
+[tool.subject]
+field = "trip"
+tool = "trip_list"
+items = "trips"
+match = ["id", "title"]
+show = ["title", "status"]
+
+[tool.words]
+trip = "Trip"
+item = "Item"
+kind = "Kind"
+name = "Name"
+start = "Starts"
+start_tz = "Start time zone"
+end = "Ends"
+end_tz = "End time zone"
+field = "Fields"
+confirmation = "Confirmation"
+notes = "Notes"
+title = "Title"
+status = "Status"
