@@ -108,10 +108,16 @@ surfaces = ["web"]
 note = "It starts as a draft only staff see, unless status is active."
 description = "Create a trip after human confirmation. It starts as a draft only staff see unless status is active. Add items and travelers next."
 input_schema = '''{"type":"object","properties":{"title":{"type":"string"},"description":{"type":"string","description":"Empty clears it"},"start_date":{"type":"string","description":"First day, like 2027-03-14"},"end_date":{"type":"string","description":"Last day, like 2027-03-17"},"status":{"type":"string","enum":["draft","active","archived"],"description":"draft: staff only"},"visibility":{"type":"string","enum":["members","private","public"],"description":"private: only people on the trip"},"cover":{"type":"string","description":"A live picture's tag from the space's images; empty removes it"}},"additionalProperties":false,"required":["title"]}'''
-web_input_schema = '''{"type":"object","properties":{"title":{"type":"string"},"description":{"type":"string","description":"Empty clears it"},"start_date":{"type":"string","description":"First day, like 2027-03-14"},"end_date":{"type":"string","description":"Last day, like 2027-03-17"},"status":{"type":"string","enum":["draft","active","archived"],"description":"draft: staff only"},"visibility":{"type":"string","enum":["members","private","public"],"description":"private: only people on the trip"}},"additionalProperties":false,"required":["title"]}'''
+web_input_schema = '''{"type":"object","properties":{"title":{"type":"string"},"description":{"type":"string","description":"Empty clears it"},"start_date":{"type":"string","description":"First day, like 2027-03-14"},"end_date":{"type":"string","description":"Last day, like 2027-03-17"},"status":{"type":"string","enum":["draft","active","archived"],"description":"draft: staff only"},"visibility":{"type":"string","enum":["members","private","public"],"description":"private: only people on the trip"},"cover":{"type":"string","description":"A frozen picture's tag from the space's images (image_pin freezes one); empty removes it"}},"additionalProperties":false,"required":["title"]}'''
+
+[tool.picture]
+field = "cover"
+into = "revisions"
+shape = "revisions"
 
 [tool.nest]
 into = "trip"
+outside = ["revisions"]
 
 [tool.words]
 trip = "Trip"
@@ -134,11 +140,16 @@ needs_change = true
 surfaces = ["web"]
 description = "Change a trip's fields after human confirmation; only what you pass changes. To keep a finished trip, set status archived rather than deleting it."
 input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"title":{"type":"string"},"description":{"type":"string","description":"Empty clears it"},"start_date":{"type":"string","description":"First day, like 2027-03-14"},"end_date":{"type":"string","description":"Last day, like 2027-03-17"},"status":{"type":"string","enum":["draft","active","archived"],"description":"draft: staff only"},"visibility":{"type":"string","enum":["members","private","public"],"description":"private: only people on the trip"},"cover":{"type":"string","description":"A live picture's tag from the space's images; empty removes it"}},"additionalProperties":false,"required":["trip"]}'''
-web_input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"title":{"type":"string"},"description":{"type":"string","description":"Empty clears it"},"start_date":{"type":"string","description":"First day, like 2027-03-14"},"end_date":{"type":"string","description":"Last day, like 2027-03-17"},"status":{"type":"string","enum":["draft","active","archived"],"description":"draft: staff only"},"visibility":{"type":"string","enum":["members","private","public"],"description":"private: only people on the trip"}},"additionalProperties":false,"required":["trip"]}'''
+web_input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"title":{"type":"string"},"description":{"type":"string","description":"Empty clears it"},"start_date":{"type":"string","description":"First day, like 2027-03-14"},"end_date":{"type":"string","description":"Last day, like 2027-03-17"},"status":{"type":"string","enum":["draft","active","archived"],"description":"draft: staff only"},"visibility":{"type":"string","enum":["members","private","public"],"description":"private: only people on the trip"},"cover":{"type":"string","description":"A frozen picture's tag from the space's images (image_pin freezes one); empty removes it"}},"additionalProperties":false,"required":["trip"]}'''
+
+[tool.picture]
+field = "cover"
+into = "revisions"
+shape = "revisions"
 
 [tool.nest]
 into = "set"
-outside = ["trip"]
+outside = ["trip", "revisions"]
 
 [tool.subject]
 field = "trip"
@@ -204,11 +215,16 @@ delegated_admin = true
 surfaces = ["web"]
 description = "Add an item to the end of a trip's itinerary after human confirmation. Give local times at the place, with their time zones for flights."
 input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"kind":{"type":"string","enum":["flight","hotel","activity","other"]},"name":{"type":"string","description":"A short name, like Flight to Denver"},"start":{"type":"string","description":"A day like 2027-03-14, or the local time at the place like 2027-03-14T08:05"},"start_tz":{"type":"string","description":"The start's time zone, like America/Chicago"},"end":{"type":"string"},"end_tz":{"type":"string"},"field":{"type":"array","items":{"type":"string"},"description":"Fields of this kind as key=value, like seat=14C or address=1717 Champa St (trip_kinds lists them); key= clears one"},"confirmation":{"type":"string","description":"Booking confirmation number (private)"},"notes":{"type":"string"},"image":{"type":"string","description":"A live picture's tag; empty removes it"}},"additionalProperties":false,"required":["trip","kind","name"]}'''
-web_input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"kind":{"type":"string","enum":["flight","hotel","activity","other"]},"name":{"type":"string","description":"A short name, like Flight to Denver"},"start":{"type":"string","description":"A day like 2027-03-14, or the local time at the place like 2027-03-14T08:05"},"start_tz":{"type":"string","description":"The start's time zone, like America/Chicago"},"end":{"type":"string"},"end_tz":{"type":"string"},"field":{"type":"array","items":{"type":"string"},"description":"Fields of this kind as key=value, like seat=14C or address=1717 Champa St (trip_kinds lists them); key= clears one"},"confirmation":{"type":"string","description":"Booking confirmation number (private)"},"notes":{"type":"string"}},"additionalProperties":false,"required":["trip","kind","name"]}'''
+web_input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"kind":{"type":"string","enum":["flight","hotel","activity","other"]},"name":{"type":"string","description":"A short name, like Flight to Denver"},"start":{"type":"string","description":"A day like 2027-03-14, or the local time at the place like 2027-03-14T08:05"},"start_tz":{"type":"string","description":"The start's time zone, like America/Chicago"},"end":{"type":"string"},"end_tz":{"type":"string"},"field":{"type":"array","items":{"type":"string"},"description":"Fields of this kind as key=value, like seat=14C or address=1717 Champa St (trip_kinds lists them); key= clears one"},"confirmation":{"type":"string","description":"Booking confirmation number (private)"},"notes":{"type":"string"},"image":{"type":"string","description":"A frozen picture's tag (image_pin freezes one); empty removes it"}},"additionalProperties":false,"required":["trip","kind","name"]}'''
+
+[tool.picture]
+field = "image"
+into = "revisions"
+shape = "revisions"
 
 [tool.nest]
 into = "item"
-outside = ["trip"]
+outside = ["trip", "revisions"]
 
 [tool.subject]
 field = "trip"
@@ -244,11 +260,16 @@ needs_change = true
 surfaces = ["web"]
 description = "Change an itinerary item after human confirmation; only what you pass changes, and an empty value clears a field. Its kind can't change."
 input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"item":{"type":"string","description":"The item's number or name in the itinerary (trip_show)"},"name":{"type":"string","description":"A short name, like Flight to Denver"},"start":{"type":"string","description":"A day like 2027-03-14, or the local time at the place like 2027-03-14T08:05"},"start_tz":{"type":"string","description":"The start's time zone, like America/Chicago"},"end":{"type":"string"},"end_tz":{"type":"string"},"field":{"type":"array","items":{"type":"string"},"description":"Fields of this kind as key=value, like seat=14C or address=1717 Champa St (trip_kinds lists them); key= clears one"},"confirmation":{"type":"string","description":"Booking confirmation number (private)"},"notes":{"type":"string"},"image":{"type":"string","description":"A live picture's tag; empty removes it"}},"additionalProperties":false,"required":["trip","item"]}'''
-web_input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"item":{"type":"string","description":"The item's number or name in the itinerary (trip_show)"},"name":{"type":"string","description":"A short name, like Flight to Denver"},"start":{"type":"string","description":"A day like 2027-03-14, or the local time at the place like 2027-03-14T08:05"},"start_tz":{"type":"string","description":"The start's time zone, like America/Chicago"},"end":{"type":"string"},"end_tz":{"type":"string"},"field":{"type":"array","items":{"type":"string"},"description":"Fields of this kind as key=value, like seat=14C or address=1717 Champa St (trip_kinds lists them); key= clears one"},"confirmation":{"type":"string","description":"Booking confirmation number (private)"},"notes":{"type":"string"}},"additionalProperties":false,"required":["trip","item"]}'''
+web_input_schema = '''{"type":"object","properties":{"trip":{"type":"string","description":"The trip's title or id (trp_…) from trip_list"},"item":{"type":"string","description":"The item's number or name in the itinerary (trip_show)"},"name":{"type":"string","description":"A short name, like Flight to Denver"},"start":{"type":"string","description":"A day like 2027-03-14, or the local time at the place like 2027-03-14T08:05"},"start_tz":{"type":"string","description":"The start's time zone, like America/Chicago"},"end":{"type":"string"},"end_tz":{"type":"string"},"field":{"type":"array","items":{"type":"string"},"description":"Fields of this kind as key=value, like seat=14C or address=1717 Champa St (trip_kinds lists them); key= clears one"},"confirmation":{"type":"string","description":"Booking confirmation number (private)"},"notes":{"type":"string"},"image":{"type":"string","description":"A frozen picture's tag (image_pin freezes one); empty removes it"}},"additionalProperties":false,"required":["trip","item"]}'''
+
+[tool.picture]
+field = "image"
+into = "revisions"
+shape = "revisions"
 
 [tool.nest]
 into = "set"
-outside = ["trip", "item"]
+outside = ["trip", "item", "revisions"]
 
 [tool.subject]
 field = "trip"
